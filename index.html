@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I'm</title>
+<meta name="theme-color" content="#007aff">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#111;--muted:#6e6e73;--accent:#007aff;--border:#e3e3e8;--soft:#eef4ff}
+body.dark{--bg:#000;--card:#1c1c1e;--text:#fff;--muted:#98989f;--border:#2c2c2e;--soft:#12233d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:10px}
+header img{width:38px;height:38px;border-radius:10px}
+header h1{font-size:22px;margin:0;flex:1}
+header .ver{font-size:11px;color:var(--muted)}
+main{padding:8px 16px 24px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin:12px 0}
+.card h2{margin:0 0 4px;font-size:17px}.sub{color:var(--muted);font-size:13px}
+.big{font-size:34px;font-weight:800;margin:6px 0}
+.live{color:#30d158;font-weight:700}.gate{color:var(--accent);font-weight:700}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--soft);color:var(--accent);font-weight:600;cursor:pointer}
+button.primary{background:var(--accent);color:#fff}button.done{background:#30d158;color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--text)}
+.chip.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.circles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 8px;margin-top:12px}
+.habit{text-align:center;background:none;color:var(--text);padding:0}
+.habit .c{width:56px;height:56px;margin:0 auto;border-radius:50%;border:3px solid var(--hc,#999);display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--card);transition:transform .15s}
+.habit.on .c{background:var(--hc);color:#fff;transform:scale(1.06)}
+.habit small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}.row .grow{flex:1}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);background:var(--card);color:#fff;padding:0;flex:none}
+.tick.on{background:#30d158;border-color:#30d158}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.cell{padding:9px 4px;border-radius:12px;background:var(--soft);color:var(--text);font-size:12px;text-align:center}
+.cell b{display:block;font-size:13px}.cell.on{background:#30d158;color:#fff}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.day{padding:8px 0;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:13px}
+.day.sel{background:var(--accent);color:#fff}.day .dot{display:block;height:5px;font-size:5px;color:#30d158}
+input,select,textarea{font:inherit;width:100%;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);margin:6px 0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:9px 0 7px;font-size:11px}
+nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
+.progress{height:8px;border-radius:99px;background:var(--border);overflow:hidden;margin:8px 0}
+.progress i{display:block;height:100%;background:#30d158}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="I'm logo"><h1>I'm</h1><span class="ver" id="ver"></span>
+<button id="themeBtn" aria-label="Dark or light">🌙</button></header>
+<main id="app"></main>
+<nav id="tabs"></nav>
+<script>
+"use strict";
+const VERSION="2026-12-30 web shell v1";
+const $=s=>document.querySelector(s);
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
+function buzz(kind){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptics.postMessage(kind)}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(kind==="success"?[30,40,60]:15)}catch(e){}}
+/* ---------- data ---------- */
+const KEY="im-web-v1";
+let S=JSON.parse(localStorage.getItem(KEY)||"{}");
+S=Object.assign({habits:{},water:{},cells:{},months:{},english:{},routine:{},
+  wishlist:[],work:[],theme:"system",plan:2,month:1,bank:{name:"",last4:"",balance:""}},S);
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+/* ---------- dates (2027 plan year) ---------- */
+const JAN1=new Date(2027,0,1),DEC31=new Date(2027,11,31);
+const realToday=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const planToday=()=>{const t=realToday();return t<JAN1?new Date(JAN1):t>DEC31?new Date(DEC31):t};
+const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const doy=d=>Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MSHORT=MONTHS.map(m=>m.slice(0,3));
+const daysIn=m=>new Date(2027,m,0).getDate();
+/* ---------- habits ---------- */
+const DAILY=[["water","Water","3 litres","💧","#0a84ff"],["steps","Steps","10,000","🚶","#30d158"],
+["nosugar","No Sugar","All day","🍬","#ff6482"],["nojunk","No Junk","No junk food","🍔","#ff9f0a"],
+["skinam","Skincare AM","Morning","☀️","#ffd60a"],["skinpm","Skincare PM","Night","🌙","#5e5ce6"],
+["read","Read","10 pages","📖","#bf5af2"],["noscreen","No Screen","During meals","📵","#64d2ff"],
+["sleep","Sleep","7–8 hours","🛏️","#32ade6"]];
+function scheduled(d){const w=d.getDay();const extra=w===0?["run","Sunday Run","Run day","🏃","#66d4cf"]:
+ (w===1||w===2||w===4||w===5)?["gym","Gym","Workout day","🏋️","#ff453a"]:["rest","Rest","Easy walk","🍃","#ac8e68"];
+ return DAILY.concat([extra])}
+const habitOn=(d,id)=>!!(S.habits[dkey(d)]||{})[id];
+function toggleHabit(d,id){const k=dkey(d);S.habits[k]=S.habits[k]||{};S.habits[k][id]=!S.habits[k][id];save();buzz(S.habits[k][id]?"success":"medium");render()}
+function streak(id){let n=0,d=planToday();if(!habitOn(d,id))d=new Date(d-864e5);
+ while(habitOn(d,id)){n++;d=new Date(d-864e5)}return n}
+/* ---------- savings ---------- */
+const PLANS=[{id:1,letter:"A",name:"Savings Plan A",detail:"Day N = ₹N + ₹2,770 bonus on the 1st",
+  monthly:[3266,4044,5095,5935,6986,7765,8877,9838,10525,11729,12355,13620]},
+ {id:2,letter:"B",name:"Savings Plan B",detail:"Weekly: Week 1 ₹100, +₹50 every week",
+  monthly:[700,1500,3000,3300,4100,6250,5900,6700,9500,8500,9300,12750]},
+ {id:3,letter:"C",name:"Savings Plan C",detail:"₹3 × day number, every day",
+  monthly:[1488,3822,6975,9495,12648,14985,18321,21204,23265,26877,28755,32550]}];
+const plan=id=>PLANS.find(p=>p.id===id)||PLANS[1];
+const isLive=()=>realToday()>=JAN1;
+const liveWeek=()=>Math.min(52,Math.ceil(doy(planToday())/7));
+const weekAmt=w=>100+50*(Math.min(Math.max(w,1),52)-1);
+function cells(p,m){if(p.id===2){const counts=[4,4,5,4,4,5,4,4,5,4,4,5];
+    const first=counts.slice(0,m-1).reduce((a,b)=>a+b,0)+1;
+    return Array.from({length:counts[m-1]},(_,i)=>({id:"week"+(first+i),title:"Week "+(first+i),amount:weekAmt(first+i)}))}
+  return Array.from({length:daysIn(m)},(_,i)=>{const d=new Date(2027,m-1,i+1),n=doy(d);
+    return{id:dkey(d),title:MSHORT[m-1]+" "+(i+1)+(p.id===1&&i===0?" ★":""),
+      amount:p.id===1?n+(i===0?2770:0):3*n}})}
+const cellOn=(pid,cid)=>!!S.cells[pid+"|"+cid];
+const monthOn=(pid,m)=>!!S.months[pid+"|"+m];
+function savedInMonth(p,m){if(monthOn(p.id,m))return p.monthly[m-1];
+  return cells(p,m).filter(c=>cellOn(p.id,c.id)).reduce((a,c)=>a+c.amount,0)}
+const savedTotal=p=>MONTHS.reduce((a,_,i)=>a+savedInMonth(p,i+1),0);
+/* ---------- routine / water ---------- */
+function routine(d){const w=d.getDay();const move=w===0?"Sunday run":(w===1||w===2||w===4||w===5)?"Gym":"Easy walk (rest day)";
+ return[["5:00 AM","Wake up","Day start, Stark"],["5:15 AM","Water + fresh up","First glass of water"],
+ ["5:30 AM",move,"Gym Mon/Tue/Thu/Fri, run Sunday"],["7:00 AM","Shower + skincare","Morning skincare"],
+ ["7:35 AM","Habits reminder","I'm notification varum"],["8:00 AM","Breakfast","No screen during meals"],
+ ["Mon 8:32 AM","Savings (Plan B)","Monday: indha week cash undiyal la podu"],
+ ["9:00 AM – 1:00 PM","Work","Client videos"],["1:00 PM","Lunch","No screen during meals"],
+ ["1:30 – 6:00 PM","Work","Client videos"],["6:30 PM","Evening walk","10,000 steps complete pannu"],
+ ["7:30 PM","Dinner","Light ah sapdu, no screen"],["8:30 PM","Read 10 pages","Book time"],
+ ["9:09 PM","Evening check-in","Circles tick + night skincare"],["10:00 PM","Sleep","7 hours, 5 AM wake up"]]}
+const WATER=[["10:30 AM","1 litre"],["3:30 PM","2 litres"],["7:30 PM","3 litres"]];
+/* ---------- views ---------- */
+let tab="today",selDate=planToday(),selMonth=planToday().getMonth()+1;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function habitCircles(d){return `<div class="circles">${scheduled(d).map(h=>
+ `<button class="habit ${habitOn(d,h[0])?"on":""}" style="--hc:${h[4]}" onclick="toggleHabit(selDate,'${h[0]}')">
+  <span class="c">${habitOn(d,h[0])?"✓":h[3]}</span><small>${h[1]}<br>${streak(h[0])?"🔥 "+streak(h[0]):h[2]}</small></button>`).join("")}</div>`}
+function planBCard(){const w=liveWeek();return `<div class="card"><h2>Plan B ${isLive()?'<span class="live">● Live</span>':'<span class="gate">Jan 1 la irundhu live</span>'}</h2>
+ <div class="sub">This week · Week ${w} · Monday weekly · cash undiyal la podu</div>
+ <div class="big">${inr(weekAmt(w))}</div>
+ <button class="${cellOn(2,"week"+w)?"done":"primary"}" onclick="toggleCell(2,'week${w}')">${cellOn(2,"week"+w)?"✓ Undiyal la potachu":"Undiyal la potuten ✓"}</button>
+ <div class="sub" style="margin-top:8px">Saved ${inr(savedTotal(plan(2)))} of ${inr(71500)} · Month end la undiyal count-um app total-um match aaganum.</div></div>`}
+function waterCard(d){const k=dkey(d),arr=S.water[k]||[false,false,false];
+ return `<div class="card"><h2>Water · 3 litres</h2>${WATER.map((w,i)=>
+ `<div class="row"><button class="tick ${arr[i]?"on":""}" onclick="toggleWater(${i})">${arr[i]?"✓":""}</button>
+  <div class="grow"><b>${w[0]}</b><div class="sub">${w[1]} checkpoint</div></div></div>`).join("")}</div>`}
+function toggleWater(i){const k=dkey(planToday());S.water[k]=S.water[k]||[false,false,false];
+ S.water[k][i]=!S.water[k][i];
+ if(S.water[k].every(Boolean)){S.habits[k]=S.habits[k]||{};S.habits[k].water=true}
+ save();buzz("success");render()}
+function toggleCell(pid,cid){const k=pid+"|"+cid;S.cells[k]=!S.cells[k];save();buzz(S.cells[k]?"success":"medium");render()}
+function toggleMonth(pid,m){const k=pid+"|"+m;S.months[k]=!S.months[k];save();buzz(S.months[k]?"success":"medium");render()}
+const KEYDATES=[["2027 starts","1 Jan 2027","Habits + savings Day 1"],["Kerala birthday trip","24–27 May 2027","Offbeat places, sunrises"],
+ ["Kochi Christmas trip","December 2027","Separate trip"],["Savings target day","31 Dec 2027","Plan B ₹71,500 complete"],
+ ["Kashmir family trip","February 2028","Parents' 25th anniversary"]];
+function vToday(){selDate=planToday();const d=selDate;
+ const done=scheduled(d).filter(h=>habitOn(d,h[0])).length;
+ return `<div class="card"><h2>${d.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</h2>
+ <div class="sub">${done} of ${scheduled(d).length} habits done${realToday()<JAN1?" · previewing Jan 1, ellame Jan 1 la irundhu live":""}</div>
+ ${habitCircles(d)}</div>${planBCard()}${waterCard(d)}
+ <div class="card"><h2>Next key dates</h2>${KEYDATES.map(k=>`<div class="row"><div class="grow"><b>${k[0]}</b>
+ <div class="sub">${k[1]} · ${k[2]}</div></div></div>`).join("")}</div>
+ <div class="card"><h2>Daily routine</h2>${routine(d).map((r,i)=>{const k=dkey(d)+"|"+i;
+  return `<div class="row"><button class="tick ${S.routine[k]?"on":""}" onclick="toggleRoutine(${i})">${S.routine[k]?"✓":""}</button>
+  <div class="grow"><b>${r[1]}</b><div class="sub">${r[0]} · ${r[2]}</div></div></div>`}).join("")}</div>`}
+function toggleRoutine(i){const k=dkey(planToday())+"|"+i;S.routine[k]=!S.routine[k];save();buzz("tap");render()}
+function vHabits(){const m=selMonth;
+ return `<div class="card"><h2>Habits · ${MONTHS[m-1]} 2027</h2>
+ <div class="chips">${MSHORT.map((s,i)=>`<button class="chip ${m===i+1?"sel":""}" onclick="selMonth=${i+1};selDate=new Date(2027,${i},1);buzz('selection');render()">${s}</button>`).join("")}</div>
+ <div class="cal">${Array.from({length:daysIn(m)},(_,i)=>{const d=new Date(2027,m-1,i+1);
+   const n=scheduled(d).filter(h=>habitOn(d,h[0])).length;
+   return `<button class="day ${dkey(d)===dkey(selDate)?"sel":""}" onclick="selDate=new Date(2027,${m-1},${i+1});buzz('selection');render()">${i+1}<span class="dot">${n?"●".repeat(Math.min(n,5)):"·"}</span></button>`}).join("")}</div>
+ <h2 style="margin-top:16px">${selDate.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</h2>
+ ${habitCircles(selDate)}</div>`}
+function vSavings(){const p=plan(S.plan),m=S.month,total=p.monthly.reduce((a,b)=>a+b,0),saved=savedTotal(p);
+ const todayAmt=p.id===2?weekAmt(liveWeek()):cells(p,planToday().getMonth()+1)
+   .find(c=>c.id===dkey(planToday()))?.amount||0;
+ const monthRows=MONTHS.map((name,i)=>({name,m:i+1})).filter(x=>!monthOn(p.id,x.m))
+   .concat(MONTHS.map((name,i)=>({name,m:i+1})).filter(x=>monthOn(p.id,x.m)));
+ return `<div class="card"><h2>${p.id===2?"This week":"Today"} · Plan ${p.letter}${p.id===2?(isLive()?' <span class="live">● Live</span>':' <span class="gate">· Jan 1 la irundhu live</span>'):""}</h2>
+ <div class="big">${inr(todayAmt)}</div><div class="sub">${p.detail}</div>
+ <div class="progress"><i style="width:${Math.round(saved/total*100)}%"></i></div>
+ <div class="sub">Saved ${inr(saved)} of ${inr(total)}</div>
+ <div class="chips">${PLANS.map(x=>`<button class="chip ${S.plan===x.id?"sel":""}" onclick="S.plan=${x.id};save();buzz('selection');render()">Plan ${x.letter}${x.id===2&&isLive()?" ● Live":""}</button>`).join("")}</div>
+ <div class="sub">Plan B money cash ah veetla undiyal la podu, app la tick pannu.</div></div>
+ <div class="card"><h2>${MONTHS[m-1]}: ${inr(savedInMonth(p,m))} saved of ${inr(p.monthly[m-1])}</h2>
+ <div class="chips">${MSHORT.map((s,i)=>`<button class="chip ${m===i+1?"sel":""}" onclick="S.month=${i+1};save();buzz('selection');render()">${s}</button>`).join("")}</div>
+ <div class="grid">${cells(p,m).map(c=>`<button class="cell ${cellOn(p.id,c.id)?"on":""}" onclick="toggleCell(${p.id},'${c.id}')">${c.title}<b>${inr(c.amount)}</b></button>`).join("")}</div></div>
+ <div class="card"><h2>Months</h2>${monthRows.map(x=>`<div class="row">
+  <button class="tick ${monthOn(p.id,x.m)?"on":""}" onclick="toggleMonth(${p.id},${x.m})">${monthOn(p.id,x.m)?"✓":""}</button>
+  <div class="grow"><b>${x.name}</b><div class="sub">${inr(savedInMonth(p,x.m))} of ${inr(p.monthly[x.m-1])}${monthOn(p.id,x.m)?" · completed":""}</div></div></div>`).join("")}</div>`}
+function listCard(title,items,key,placeholder){return `<div class="card"><h2>${title}</h2>
+ ${items.length?items.map((it,i)=>`<div class="row"><button class="tick ${it.done?"on":""}" onclick="toggleItem('${key}',${i})">${it.done?"✓":""}</button>
+ <div class="grow" style="${it.done?"text-decoration:line-through;color:var(--muted)":""}">${esc(it.title)}</div>
+ <button onclick="delItem('${key}',${i})">✕</button></div>`).join(""):'<div class="sub">Innum onnum illa.</div>'}
+ <input id="add-${key}" placeholder="${placeholder}"><button class="primary" onclick="addItem('${key}')">Add</button></div>`}
+function addItem(key){const el=$("#add-"+key);if(!el.value.trim())return;
+ S[key].push({title:el.value.trim(),done:false});save();buzz("success");render()}
+function toggleItem(key,i){S[key][i].done=!S[key][i].done;save();buzz("tap");render()}
+function delItem(key,i){S[key].splice(i,1);save();render()}
+function vGoals(){const k=dkey(planToday());
+ return `<div class="card"><h2>Learn English</h2><div class="row">
+ <button class="tick ${S.english[k]?"on":""}" onclick="S.english['${k}']=!S.english['${k}'];save();buzz('success');render()">${S.english[k]?"✓":""}</button>
+ <div class="grow"><b>English practice today</b><div class="sub">Daily konjam practice pannu</div></div></div></div>
+ ${listCard("2027 Wishlist",S.wishlist,"wishlist","Pudhu wish add pannu")}`}
+function vMore(){return `${listCard("Work",S.work,"work","Client work add pannu (Shrine / CFC / HK Talks)")}
+ <div class="card"><h2>Trips</h2>
+ ${[["Kerala Birthday Trip","24–27 May 2027 · offbeat, Kolukkumalai + Meesapulimala sunrise, one alone-stay day"],
+    ["Kochi Christmas Trip","December 2027 · separate plan"],
+    ["Kashmir Family Trip","February 2028 · parents' 25th anniversary, Srinagar base"]]
+   .map(t=>`<div class="row"><div class="grow"><b>${t[0]}</b><div class="sub">${t[1]}</div></div></div>`).join("")}</div>
+ <div class="card"><h2>Projects</h2>
+ ${[["CSK Edit 2028","References collect panrom, plan later"],["Kids YouTube Test","30-day test, original character, ₹0 spend"]]
+   .map(t=>`<div class="row"><div class="grow"><b>${t[0]}</b><div class="sub">${t[1]}</div></div></div>`).join("")}</div>
+ <div class="card"><h2>Bank (manual only)</h2><div class="sub">Manual only — bank password/OTP inga podadha. Last 4 digits mattum.</div>
+ <input id="bankName" placeholder="Bank name" value="${esc(S.bank.name)}">
+ <input id="bankLast4" placeholder="Last 4 digits" maxlength="4" inputmode="numeric" value="${esc(S.bank.last4)}">
+ <input id="bankBal" placeholder="Balance (nee update pannu)" value="${esc(S.bank.balance)}">
+ <button class="primary" onclick="saveBank()">Save</button></div>
+ <div class="card"><h2>Data</h2><div class="sub">Ticks indha device laye save aagum. Vera device ku move panna export/import use pannu.</div>
+ <div class="chips"><button onclick="exportData()">Export JSON</button>
+ <button onclick="document.getElementById('imp').click()">Import JSON</button></div>
+ <input type="file" id="imp" accept="application/json" class="hidden" onchange="importData(event)">
+ <div class="sub">Version: ${VERSION}</div></div>`}
+function saveBank(){S.bank={name:$("#bankName").value,last4:$("#bankLast4").value.slice(-4),balance:$("#bankBal").value};
+ save();buzz("success");render()}
+function exportData(){const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="im-data.json";a.click()}
+function importData(ev){const f=ev.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);
+ S=Object.assign(S,d);save();buzz("success");render()}catch(e){alert("File correct illa")}}) }
+/* ---------- shell ---------- */
+const TABS=[["today","☀️","Today"],["habits","⭕","Habits"],["savings","₹","Savings"],["goals","🎯","Goals"],["more","⋯","More"]];
+function applyTheme(){const dark=S.theme==="dark"||(S.theme==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);
+ document.body.classList.toggle("dark",dark);$("#themeBtn").textContent=dark?"☀️":"🌙"}
+$("#themeBtn").onclick=()=>{S.theme=document.body.classList.contains("dark")?"light":"dark";save();buzz("selection");applyTheme()};
+function render(){$("#ver").textContent=VERSION;
+ $("#app").innerHTML={today:vToday,habits:vHabits,savings:vSavings,goals:vGoals,more:vMore}[tab]();
+ $("#tabs").innerHTML=TABS.map(t=>`<button class="${tab===t[0]?"sel":""}" onclick="tab='${t[0]}';buzz('selection');render();scrollTo(0,0)"><span>${t[1]}</span>${t[2]}</button>`).join("");
+ applyTheme()}
+render();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
+ navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
