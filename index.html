@@ -48,6 +48,25 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 .progress{height:8px;border-radius:99px;background:var(--border);overflow:hidden;margin:8px 0}
 .progress i{display:block;height:100%;background:#30d158}
 .hidden{display:none}
+/* ---------- I'm chatbot ---------- */
+#chatFab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:20;width:58px;height:58px;border-radius:19px;background:#000;color:#fff;border:2px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent),0 10px 24px rgba(0,0,0,.28);font-size:25px;padding:0}
+#chatPanel{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:21;max-width:616px;margin:0 auto;max-height:72vh;display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:22px;box-shadow:0 18px 48px rgba(0,0,0,.30);overflow:hidden}
+#chatPanel.hidden{display:none}
+.chatHead{display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--border)}
+.chatHead img{width:34px;height:34px;border-radius:9px}.chatHead .grow{flex:1}
+.chatHead b{display:block}.chatHead small{color:var(--muted)}
+.chatHead button{padding:8px 10px}
+#chatMsgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:180px}
+.msg{max-width:86%;padding:10px 12px;border-radius:17px;line-height:1.42;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:var(--soft);border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
+#chatChips{display:flex;gap:7px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none}
+#chatChips button{flex:none;padding:7px 10px;border-radius:999px;font-size:12px}
+#chatNote{padding:0 14px 8px;color:var(--muted);font-size:12px}
+#chatForm{display:flex;gap:8px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+#chatInput{flex:1;margin:0;min-width:0}
+#chatForm button{flex:none;padding:11px 12px}
+#chatMic.listening{background:#ff453a;color:#fff}
 </style>
 </head>
 <body>
@@ -55,9 +74,24 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 <button id="themeBtn" aria-label="Dark or light">🌙</button></header>
 <main id="app"></main>
 <nav id="tabs"></nav>
+<button id="chatFab" aria-label="Open I'm chatbot" title="I'm chatbot">💬</button>
+<section id="chatPanel" class="hidden" aria-label="I'm chatbot">
+ <div class="chatHead"><img src="logo.png" alt="I'm logo">
+  <div class="grow"><b>I'm Chatbot</b><small>I'm app details mattum</small></div>
+  <button id="chatVoiceBtn" aria-label="Toggle voice replies">🔇 Voice</button>
+  <button id="chatClose" aria-label="Close chatbot">✕</button></div>
+ <div id="chatMsgs" aria-live="polite"></div>
+ <div id="chatChips"></div>
+ <div id="chatNote"></div>
+ <form id="chatForm">
+  <button type="button" id="chatMic" aria-label="Voice message">🎙️</button>
+  <input id="chatInput" autocomplete="off" placeholder="I'm pathi kelu…">
+  <button type="submit" class="primary" aria-label="Send">➤</button>
+ </form>
+</section>
 <script>
 "use strict";
-const VERSION="2026-12-30 web shell v1";
+const VERSION="2026-12-31 web shell v3 · Chatbot";
 const $=s=>document.querySelector(s);
 const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
 function buzz(kind){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptics.postMessage(kind)}catch(e){}
@@ -66,7 +100,8 @@ function buzz(kind){try{window.webkit&&window.webkit.messageHandlers&&window.web
 const KEY="im-web-v1";
 let S=JSON.parse(localStorage.getItem(KEY)||"{}");
 S=Object.assign({habits:{},water:{},cells:{},months:{},english:{},routine:{},
-  wishlist:[],work:[],theme:"system",plan:2,month:1,bank:{name:"",last4:"",balance:""}},S);
+  wishlist:[],work:[],money:[],theme:"system",plan:2,month:1,bank:{name:"",last4:"",balance:""}},S);
+if(!Array.isArray(S.money))S.money=[];
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 /* ---------- dates (2027 plan year) ---------- */
 const JAN1=new Date(2027,0,1),DEC31=new Date(2027,11,31);
@@ -192,11 +227,20 @@ function addItem(key){const el=$("#add-"+key);if(!el.value.trim())return;
  S[key].push({title:el.value.trim(),done:false});save();buzz("success");render()}
 function toggleItem(key,i){S[key][i].done=!S[key][i].done;save();buzz("tap");render()}
 function delItem(key,i){S[key].splice(i,1);save();render()}
+function moneyCard(){const tracks=[
+ ["1 · Digital product (editor pack)","Reel hooks + caption + thumbnail templates · ₹0 test · first sale dhaan proof"],
+ ["2 · Kids YouTube — Pattu","Original character · 30-day test · ₹0 spend · views prove pannum varai tool vaangadha"],
+ ["3 · KDP colouring / activity book","Pattu theme book · royalty = rate × price − printing cost · 70% paperback illa"],
+ ["4 · Meesho affiliate reels","Stock illa · catalogue product mattum · commission return window apram dhaan"],
+ ["Avoid","GTA copy, kids copy, faceless autopilot, course/guide vaanguradhu, inventory stock"]];
+ return `<div class="card"><h2>💰 Money Making</h2><div class="sub">Earn panna money first Plan B undiyal ku. Full plan: Money Making - Proper Plan.md</div>
+ ${tracks.map(t=>`<div class="row"><div class="grow"><b>${t[0]}</b><div class="sub">${t[1]}</div></div></div>`).join("")}</div>
+ ${listCard("Money tasks",S.money,"money","Money task add pannu")}`}
 function vGoals(){const k=dkey(planToday());
  return `<div class="card"><h2>Learn English</h2><div class="row">
  <button class="tick ${S.english[k]?"on":""}" onclick="S.english['${k}']=!S.english['${k}'];save();buzz('success');render()">${S.english[k]?"✓":""}</button>
  <div class="grow"><b>English practice today</b><div class="sub">Daily konjam practice pannu</div></div></div></div>
- ${listCard("2027 Wishlist",S.wishlist,"wishlist","Pudhu wish add pannu")}`}
+ ${moneyCard()}${listCard("2027 Wishlist",S.wishlist,"wishlist","Pudhu wish add pannu")}`}
 function vMore(){return `${listCard("Work",S.work,"work","Client work add pannu (Shrine / CFC / HK Talks)")}
  <div class="card"><h2>Trips</h2>
  ${[["Kerala Birthday Trip","24–27 May 2027 · offbeat, Kolukkumalai + Meesapulimala sunrise, one alone-stay day"],
@@ -231,6 +275,105 @@ function render(){$("#ver").textContent=VERSION;
  $("#app").innerHTML={today:vToday,habits:vHabits,savings:vSavings,goals:vGoals,more:vMore}[tab]();
  $("#tabs").innerHTML=TABS.map(t=>`<button class="${tab===t[0]?"sel":""}" onclick="tab='${t[0]}';buzz('selection');render();scrollTo(0,0)"><span>${t[1]}</span>${t[2]}</button>`).join("");
  applyTheme()}
+/* ---------- I'm chatbot (dedicated to this app only) ---------- */
+const chatVoiceKey="im-chat-voice";
+let chatVoiceOn=localStorage.getItem(chatVoiceKey)==="1",chatOpened=false,chatListening=false;
+const CHAT_CHIPS=["Innaiku habits enna?","Plan B indha week evlo?","Water evlo mudinjudhu?","Next routine enna?","Gym eppo?","Money plan enna?","Trip details","Notification times"];
+function chatAdd(text,who){const box=$("#chatMsgs"),d=document.createElement("div");
+ d.className="msg "+who;d.textContent=text;box.appendChild(d);box.scrollTop=box.scrollHeight;return d}
+function chatNote(t){$("#chatNote").textContent=t||""}
+function speakReply(text){if(!("speechSynthesis" in window)){chatNote("Voice reply indha browser la support illa. Text reply paarunga.");return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(
+  text.replace(/₹/g,"rupees ").replace(/[●✓🔥💰🎙️🔊🔇➤✕]/g,""));
+  u.lang="ta-IN";const v=speechSynthesis.getVoices().find(x=>/^ta([-_]|$)/i.test(x.lang));
+  if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){chatNote("Voice reply start panna mudiyala. Text reply iruku.")}}
+function updateVoiceBtn(){$("#chatVoiceBtn").textContent=chatVoiceOn?"🔊 Voice":"🔇 Voice"}
+function routineMinutes(label,d){if(label.startsWith("Mon ")&&d.getDay()!==1)return null;
+ const m=label.match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);if(!m)return null;
+ let h=+m[1]%12;if(/PM/i.test(m[3]))h+=12;return h*60+(+m[2]||0)}
+function routineAnswer(){const d=planToday(),now=new Date(),mins=now.getHours()*60+now.getMinutes();
+ const items=routine(d).map(r=>({r,t:routineMinutes(r[0],d)})).filter(x=>x.t!==null);
+ if(realToday()<JAN1)return "Ellame 1 Jan 2027 la irundhu live. Routine 5:00 AM wake up la start, 7:35 habits, 8:00 breakfast, 1:00 lunch, 7:30 dinner, 10:00 PM sleep.";
+ const next=items.find(x=>x.t>mins),prev=[...items].reverse().find(x=>x.t<=mins);
+ return (prev?`Ipo: ${prev.r[1]} (${prev.r[0]}).\n`:"")+
+  (next?`Next: ${next.r[1]} — ${next.r[0]}. ${next.r[2]}`:"Innaiku routine mudinjudhu. 10:00 PM sleep, naalaiku 5:00 AM wake up.")}
+function habitAnswer(){const d=planToday(),all=scheduled(d),
+ done=all.filter(h=>habitOn(d,h[0])),left=all.filter(h=>!habitOn(d,h[0]));
+ return `${realToday()<JAN1?"Jan 1 preview: ":"Innaiku "}${done.length}/${all.length} habits done.`+
+  (done.length?`\nDone: ${done.map(h=>h[1]).join(", ")}.`:"")+
+  (left.length?`\nBalance: ${left.map(h=>h[1]).join(", ")}.`:"\nEllame mudinjudhu, mass Stark!")}
+function savingsAnswer(q){const w=liveWeek(),b=plan(2);
+ if(/plan\s*a|பிளான்\s*a/.test(q))return `Plan A: day N = ₹N + 1st date ₹2,770 bonus. Year total ₹1,00,035. Ipo saved ${inr(savedTotal(plan(1)))}. Savings tab la Plan A select panni month grid tick pannalam.`;
+ if(/plan\s*c|பிளான்\s*c/.test(q))return `Plan C: ₹3 × day number daily. Year total ₹2,00,385. Ipo saved ${inr(savedTotal(plan(3)))}. Savings tab la Plan C select panni day grid tick pannalam.`;
+ return `Plan B dhaan live plan${isLive()?"":" (Jan 1 la irundhu live)"}. Indha week Week ${w}: ${inr(weekAmt(w))} cash undiyal la podanum. `+
+  `${cellOn(2,"week"+w)?"Indha week tick panniyachu ✓":"Indha week innum tick pannala."} Total saved ${inr(savedTotal(b))} / ₹71,500. Monday 8:32 AM reminder varum.`}
+function waterAnswer(){const d=planToday(),arr=S.water[dkey(d)]||[false,false,false],
+ n=arr.filter(Boolean).length,next=WATER.find((w,i)=>!arr[i]);
+ return `Water ${n}/3 checkpoints done (${n} litre). Checkpoints: 10:30 AM, 3:30 PM, 7:30 PM.`+
+  (next?` Next checkpoint ${next[0]}.`:" 3 litres mudinjudhu ✓")}
+function gymAnswer(){const d=planToday(),w=d.getDay();
+ if(realToday()<JAN1)return "1 Jan 2027 Friday gym day. Gym Mon, Tue, Thu, Fri. Sunday run. Wed/Sat rest easy walk.";
+ if(w===0)return "Innaiku Sunday run day. Gym Mon, Tue, Thu, Fri.";
+ if([1,2,4,5].includes(w))return `Innaiku gym day, 5:30 AM routine. Gym circle ${habitOn(d,"gym")?"tick panniyachu ✓":"innum tick pannala"}.`;
+ return "Innaiku rest day, easy walk. Gym Mon, Tue, Thu, Fri; Sunday run."}
+function moneyAnswer(){const open=(S.money||[]).filter(x=>!x.done);
+ return "Money tracks Goals tab la iruku:\n1. Digital product editor pack — ₹0 test, first sale proof.\n2. Kids YouTube Pattu — 30-day test, ₹0 spend.\n3. Pattu KDP activity book.\n4. Meesho affiliate reels.\nAvoid copy/autopilot/course/inventory. Earn panna money first Plan B undiyal ku."+
+  (open.length?`\nOpen money tasks: ${open.slice(0,5).map(x=>x.title).join(", ")}.`:"")}
+function workAnswer(){const open=(S.work||[]).filter(x=>!x.done);
+ return "Work clients: Shrine, CFC, HK Talks. More tab → Work la client tasks add/tick pannalam."+
+  (open.length?`\nOpen work: ${open.slice(0,5).map(x=>x.title).join(", ")}.`:"\nOpen work task onnum list la illa.")}
+function chatReply(raw){const q=raw.toLowerCase();
+ const has=(...ws)=>ws.some(w=>q.includes(w));
+ if(has("hello","hi ","vanakkam","வணக்கம்","hey"))return "Vanakkam Stark! Naan I'm app chatbot. Habits, savings, water, routine, money, trip, work pathi kelu.";
+ if(has("help","enna panna","epdi use","how to use","உதவி","எப்படி"))return "Ipdi kelu:\n• Innaiku habits enna?\n• Plan B indha week evlo?\n• Water evlo mudinjudhu?\n• Next routine enna?\n• Gym eppo? / Money plan enna? / Trip details";
+ if(has("notification","reminder","alert","அறிவிப்பு"))return "I'm notifications: 5:00 AM wake, 7:35 AM habits, water 10:30 AM / 3:30 PM / 7:30 PM, Monday 8:32 AM Plan B, 9:09 PM check-in. Ellame Jan 1 la irundhu live.";
+ if(has("plan a","plan c","plan b","savings","saving","undiyal","சேமிப்பு","உண்டியல்"))return savingsAnswer(q);
+ if(has("water","thanni","தண்ணீர்","தண்ணி"))return waterAnswer();
+ if(has("gym","workout","run","ஜிம்"))return gymAnswer();
+ if(has("routine","next","ippo enna","ipo enna","schedule","அடுத்து"))return routineAnswer();
+ if(has("habit","streak","circle","பழக்கம்"))return habitAnswer();
+ if(has("money","earn","income","youtube","kdp","meesho","பணம்"))return moneyAnswer();
+ if(has("trip","kerala","kochi","kashmir","birthday","பயணம்"))return "Trips: Kerala birthday 24–27 May 2027 (Kolukkumalai + Meesapulimala sunrise, one alone-stay day), Kochi Christmas December 2027, Kashmir family Feb 2028 parents' 25th anniversary. Details More tab la iruku.";
+ if(has("work","client","shrine","cfc","hk talks","வேலை"))return workAnswer();
+ if(has("english","goal","wishlist","learn")){const k=dkey(planToday());
+  return `Goals: Learn English daily practice ${S.english[k]?"innaiku tick panniyachu ✓":"innaiku innum tick pannala"}. Money Making-um 2027 Wishlist-um Goals tab la iruku.`}
+ if(has("bank","balance"))return "Bank card More tab la manual only. Bank name, last 4 digits, balance nee dhaan update pannanum. Password/OTP/full number inga podadha.";
+ if(has("export","import","backup","data"))return "More tab → Data la Export JSON / Import JSON iruku. Ticks indha device laye save aagum, backup ku export vechuko.";
+ if(has("dark","light","theme","colour","color"))return "Top-right sun/moon button la Light/Dark mathalam. Choice save aagidum.";
+ if(has("version","update"))return `Ipo version: ${VERSION}. Token setup mudinja updates app open pannum podhu direct ah varum.`;
+ if(has("jan 1","live","start","eppo start"))return "Ellame 1 Jan 2027 la irundhu live: 5:00 AM wake, habits, water, Plan B Week 1 ₹100 undiyal, notifications.";
+ if(has("today","innaiku","இன்னைக்கு"))return habitAnswer()+"\n"+waterAnswer()+"\n"+routineAnswer();
+ return "Naan I'm app details mattum dhaan answer pannuven Stark. Ipdi kelu: 'Innaiku habits enna?', 'Plan B evlo?', 'Next routine enna?', 'Money plan enna?'"}
+function sendChat(text,byVoice){const t=(text||"").trim();if(!t)return;
+ chatAdd(t,"me");$("#chatInput").value="";buzz("tap");
+ const reply=chatReply(t);chatAdd(reply,"bot");
+ if(chatVoiceOn||byVoice)speakReply(reply)}
+function openChat(open){$("#chatPanel").classList.toggle("hidden",!open);buzz("selection");
+ if(open&&!chatOpened){chatOpened=true;
+  chatAdd("Vanakkam Stark! Naan I'm chatbot. I'm app details mattum answer pannuven. Habits, Plan B undiyal, water, routine, money, trip, work — edhu venalum kelu.","bot");
+  if(!("webkitSpeechRecognition" in window||"SpeechRecognition" in window))
+   chatNote("Voice input indha app/browser la support illa. Text la type pannu; 🔊 Voice ON panna reply voice la varum (support irundha).")}
+ if(open)$("#chatInput").focus()}
+$("#chatFab").onclick=()=>openChat($("#chatPanel").classList.contains("hidden"));
+$("#chatClose").onclick=()=>{try{speechSynthesis.cancel()}catch(e){}openChat(false)};
+$("#chatVoiceBtn").onclick=()=>{chatVoiceOn=!chatVoiceOn;
+ localStorage.setItem(chatVoiceKey,chatVoiceOn?"1":"0");updateVoiceBtn();buzz("selection");
+ chatNote(chatVoiceOn?"Voice reply ON.":"Voice reply OFF.");
+ if(chatVoiceOn)speakReply("Voice reply on panniyachu Stark.")};
+$("#chatForm").onsubmit=e=>{e.preventDefault();sendChat($("#chatInput").value,false)};
+$("#chatChips").innerHTML=CHAT_CHIPS.map(c=>`<button type="button">${c}</button>`).join("");
+[...$("#chatChips").children].forEach(b=>b.onclick=()=>sendChat(b.textContent,false));
+$("#chatMic").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){chatNote("Voice input indha app/browser la support illa Stark. Text la type pannu, illa 🔊 Voice ON panni reply kelu.");buzz("medium");return}
+ if(chatListening)return;
+ try{const rec=new SR();rec.lang="ta-IN";rec.interimResults=false;rec.maxAlternatives=1;
+  chatListening=true;$("#chatMic").classList.add("listening");chatNote("Pesu Stark, kekuren…");
+  rec.onresult=e=>{const t=e.results[0][0].transcript;chatNote("");sendChat(t,true)};
+  rec.onerror=e=>{chatNote(e.error==="not-allowed"?"Mic permission illa. Settings la mic allow pannu, illa text type pannu.":"Voice puriyala, thirumba try pannu illa text type pannu.")};
+  rec.onend=()=>{chatListening=false;$("#chatMic").classList.remove("listening")};
+  rec.start()}catch(e){chatListening=false;$("#chatMic").classList.remove("listening");
+  chatNote("Voice input start panna mudiyala. Text type pannu.")}};
+updateVoiceBtn();
 render();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))
  navigator.serviceWorker.register("sw.js").catch(()=>{});
