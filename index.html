@@ -50,13 +50,13 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 .hidden{display:none}
 /* ---------- I'm chatbot ---------- */
 #chatFab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:20;width:58px;height:58px;border-radius:19px;background:#000;color:#fff;border:2px solid var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent),0 10px 24px rgba(0,0,0,.28);font-size:25px;padding:0}
-#chatPanel{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:21;max-width:616px;margin:0 auto;max-height:72vh;display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:22px;box-shadow:0 18px 48px rgba(0,0,0,.30);overflow:hidden}
+#chatPanel{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;max-width:616px;margin:0 auto;display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:22px;box-shadow:0 18px 48px rgba(0,0,0,.30);overflow:hidden}
 #chatPanel.hidden{display:none}
 .chatHead{display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--border)}
 .chatHead img{width:34px;height:34px;border-radius:9px}.chatHead .grow{flex:1}
 .chatHead b{display:block}.chatHead small{color:var(--muted)}
 .chatHead button{padding:8px 10px}
-#chatMsgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;min-height:180px}
+#chatMsgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
 .msg{max-width:86%;padding:10px 12px;border-radius:17px;line-height:1.42;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
 .msg.bot{align-self:flex-start;background:var(--soft);border-bottom-left-radius:5px}
 .msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
@@ -64,7 +64,7 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 #chatChips button{flex:none;padding:7px 10px;border-radius:999px;font-size:12px}
 #chatNote{padding:0 14px 8px;color:var(--muted);font-size:12px}
 #chatForm{display:flex;gap:8px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
-#chatInput{flex:1;margin:0;min-width:0}
+#chatInput{flex:1;margin:0;min-width:0;font-size:16px}
 #chatForm button{flex:none;padding:11px 12px}
 #chatMic.listening{background:#ff453a;color:#fff}
 </style>
@@ -91,7 +91,7 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 </section>
 <script>
 "use strict";
-const VERSION="2026-12-31 web shell v3 · Chatbot";
+const VERSION="2026-12-31 web shell v3.1 · Chatbot";
 const $=s=>document.querySelector(s);
 const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
 function buzz(kind){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptics.postMessage(kind)}catch(e){}
