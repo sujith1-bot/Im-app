@@ -24,7 +24,7 @@ main{padding:8px 16px 24px;max-width:640px;margin:0 auto}
 button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:var(--soft);color:var(--accent);font-weight:600;cursor:pointer}
 button.primary{background:var(--accent);color:#fff}button.done{background:#30d158;color:#fff}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.chip{padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--text)}
+.chip{padding:8px 12px;font-size:14px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--text)}
 .chip.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
 .circles{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 8px;margin-top:12px}
 .habit{text-align:center;background:none;color:var(--text);padding:0}
@@ -91,7 +91,7 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 </section>
 <script>
 "use strict";
-const VERSION="2026-12-31 web shell v4 · Calories";
+const VERSION="2026-12-31 web shell v4.1 · Calories";
 const $=s=>document.querySelector(s);
 const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
 function buzz(kind){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptics.postMessage(kind)}catch(e){}
