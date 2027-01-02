@@ -67,7 +67,7 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 #chatInput{flex:1;margin:0;min-width:0;font-size:16px}
 #chatForm button{flex:none;padding:11px 12px}
 #chatMic.listening{background:#ff453a;color:#fff}
-</style>
+.calImg{width:54px;height:54px;border-radius:12px;object-fit:cover;flex:none}.calNo{width:54px;height:54px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}#calPreview{width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin:8px 0;display:none}.calGrid{display:grid;grid-template-columns:1fr 110px;gap:8px}.calGrid input{margin:0}</style>
 </head>
 <body>
 <header><img src="logo.png" alt="I'm logo"><h1>I'm</h1><span class="ver" id="ver"></span>
@@ -91,7 +91,7 @@ nav button span{display:block;font-size:21px}nav button.sel{color:var(--accent)}
 </section>
 <script>
 "use strict";
-const VERSION="2026-12-31 web shell v3.1 · Chatbot";
+const VERSION="2026-12-31 web shell v4 · Calories";
 const $=s=>document.querySelector(s);
 const inr=n=>"₹"+Number(n).toLocaleString("en-IN");
 function buzz(kind){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.haptics.postMessage(kind)}catch(e){}
@@ -100,8 +100,8 @@ function buzz(kind){try{window.webkit&&window.webkit.messageHandlers&&window.web
 const KEY="im-web-v1";
 let S=JSON.parse(localStorage.getItem(KEY)||"{}");
 S=Object.assign({habits:{},water:{},cells:{},months:{},english:{},routine:{},
-  wishlist:[],work:[],money:[],theme:"system",plan:2,month:1,bank:{name:"",last4:"",balance:""}},S);
-if(!Array.isArray(S.money))S.money=[];
+  wishlist:[],work:[],money:[],calories:{},theme:"system",plan:2,month:1,bank:{name:"",last4:"",balance:""}},S);
+if(!Array.isArray(S.money))S.money=[];if(!S.calories||typeof S.calories!=="object")S.calories={};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 /* ---------- dates (2027 plan year) ---------- */
 const JAN1=new Date(2027,0,1),DEC31=new Date(2027,11,31);
@@ -182,11 +182,40 @@ function toggleMonth(pid,m){const k=pid+"|"+m;S.months[k]=!S.months[k];save();bu
 const KEYDATES=[["2027 starts","1 Jan 2027","Habits + savings Day 1"],["Kerala birthday trip","24–27 May 2027","Offbeat places, sunrises"],
  ["Kochi Christmas trip","December 2027","Separate trip"],["Savings target day","31 Dec 2027","Plan B ₹71,500 complete"],
  ["Kashmir family trip","February 2028","Parents' 25th anniversary"]];
+
+const FOODS=[["Idli (2)",120],["Dosa",170],["Masala dosa",250],["Pongal",300],["Upma",250],["Rice + sambar",450],["Chicken biryani",650],["Parotta (2)",600],["Chapati (2) + curry",350],["Egg (1 boiled)",80],["Chicken curry",300],["Fish fry",280],["Banana",105],["Apple",95],["Tea (with sugar)",90],["Coffee (with sugar)",100],["Protein shake",150],["Peanuts (30g)",170]];
+let calPhoto="";
+function calCard(d){const k=dkey(d),list=S.calories[k]||[],total=list.reduce((a,x)=>a+(+x.kcal||0),0);
+ return `<div class="card"><h2>🍽️ Calories · Today</h2>
+ <div class="big">${total} <span style="font-size:16px;color:var(--muted)">kcal</span></div>
+ <div class="sub">Food photo add pannu, food select pannu illa calories type pannu. Photo oda entry save aagum.</div>
+ <img id="calPreview" alt="Food photo">
+ <div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
+  <label class="chip" style="cursor:pointer">📷 Photo add<input type="file" accept="image/*" capture="environment" style="display:none" onchange="calPick(this)"></label>
+  <label class="chip" style="cursor:pointer">🖼️ Gallery<input type="file" accept="image/*" style="display:none" onchange="calPick(this)"></label></div>
+ <div class="chips">${FOODS.map(f=>`<button class="chip" onclick="calQuick('${f[0]}',${f[1]})">${f[0]} · ${f[1]}</button>`).join("")}</div>
+ <div class="calGrid"><input id="calName" placeholder="Food name (eg. Chicken biryani)"><input id="calKcal" type="number" inputmode="numeric" placeholder="kcal"></div>
+ <button class="primary" style="margin-top:10px" onclick="calAdd()">Add calories ✓</button>
+ ${list.length?list.map((x,i)=>`<div class="row">${x.photo?`<img class="calImg" src="${x.photo}">`:`<div class="calNo">🍽️</div>`}<div class="grow"><b>${esc(x.name)}</b><div class="sub">${x.time||""}</div></div><b>${x.kcal} kcal</b><button onclick="calDel(${i})">✕</button></div>`).join(""):`<div class="sub" style="margin-top:10px">Innaiku innum food add pannala.</div>`}
+ </div>`}
+function calQuick(n,k){document.getElementById("calName").value=n;document.getElementById("calKcal").value=k;buzz("selection")}
+function calPick(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas"),sc=Math.min(1,640/Math.max(img.width,img.height));
+  c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  calPhoto=c.toDataURL("image/jpeg",0.72);const pv=document.getElementById("calPreview");pv.src=calPhoto;pv.style.display="block";buzz("success")};img.src=r.result};
+ r.readAsDataURL(f)}
+function calAdd(){const n=document.getElementById("calName").value.trim(),k=parseInt(document.getElementById("calKcal").value,10);
+ if(!n||!k||k<=0){alert("Food name-um calories-um podu Stark");return}
+ const key=dkey(planToday());S.calories[key]=S.calories[key]||[];
+ S.calories[key].push({name:n,kcal:k,photo:calPhoto,time:new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})});
+ calPhoto="";save();buzz("success");render()}
+function calDel(i){const key=dkey(planToday());(S.calories[key]||[]).splice(i,1);save();buzz("medium");render()}
+
 function vToday(){selDate=planToday();const d=selDate;
  const done=scheduled(d).filter(h=>habitOn(d,h[0])).length;
  return `<div class="card"><h2>${d.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</h2>
  <div class="sub">${done} of ${scheduled(d).length} habits done${realToday()<JAN1?" · previewing Jan 1, ellame Jan 1 la irundhu live":""}</div>
- ${habitCircles(d)}</div>${planBCard()}${waterCard(d)}
+ ${habitCircles(d)}</div>${planBCard()}${waterCard(d)}${calCard(d)}
  <div class="card"><h2>Next key dates</h2>${KEYDATES.map(k=>`<div class="row"><div class="grow"><b>${k[0]}</b>
  <div class="sub">${k[1]} · ${k[2]}</div></div></div>`).join("")}</div>
  <div class="card"><h2>Daily routine</h2>${routine(d).map((r,i)=>{const k=dkey(d)+"|"+i;
@@ -322,12 +351,14 @@ function moneyAnswer(){const open=(S.money||[]).filter(x=>!x.done);
 function workAnswer(){const open=(S.work||[]).filter(x=>!x.done);
  return "Work clients: Shrine, CFC, HK Talks. More tab → Work la client tasks add/tick pannalam."+
   (open.length?`\nOpen work: ${open.slice(0,5).map(x=>x.title).join(", ")}.`:"\nOpen work task onnum list la illa.")}
+function calAnswer(){const list=S.calories[dkey(planToday())]||[];const t=list.reduce((a,x)=>a+(+x.kcal||0),0);return list.length?`Innaiku ${t} kcal saptruka Stark (${list.length} items): `+list.map(x=>x.name+" "+x.kcal).join(", ")+".":"Innaiku innum calories add pannala Stark. Today tab la 🍽️ Calories card la photo oda add pannu."}
 function chatReply(raw){const q=raw.toLowerCase();
  const has=(...ws)=>ws.some(w=>q.includes(w));
  if(has("hello","hi ","vanakkam","வணக்கம்","hey"))return "Vanakkam Stark! Naan I'm app chatbot. Habits, savings, water, routine, money, trip, work pathi kelu.";
  if(has("help","enna panna","epdi use","how to use","உதவி","எப்படி"))return "Ipdi kelu:\n• Innaiku habits enna?\n• Plan B indha week evlo?\n• Water evlo mudinjudhu?\n• Next routine enna?\n• Gym eppo? / Money plan enna? / Trip details";
  if(has("notification","reminder","alert","அறிவிப்பு"))return "I'm notifications: 5:00 AM wake, 7:35 AM habits, water 10:30 AM / 3:30 PM / 7:30 PM, Monday 8:32 AM Plan B, 9:09 PM check-in. Ellame Jan 1 la irundhu live.";
  if(has("plan a","plan c","plan b","savings","saving","undiyal","சேமிப்பு","உண்டியல்"))return savingsAnswer(q);
+ if(has("calorie","calories","kcal","sapten","food"))return calAnswer();
  if(has("water","thanni","தண்ணீர்","தண்ணி"))return waterAnswer();
  if(has("gym","workout","run","ஜிம்"))return gymAnswer();
  if(has("routine","next","ippo enna","ipo enna","schedule","அடுத்து"))return routineAnswer();
